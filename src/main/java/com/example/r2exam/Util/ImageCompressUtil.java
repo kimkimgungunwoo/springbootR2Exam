@@ -8,8 +8,6 @@ import java.io.InputStream;
 
 public class ImageCompressUtil {
 
-    // Issue 7: useExifOrientation(true) — 모바일 EXIF 회전 보정
-    // Issue 8: size + outputQuality — 메모리/용량 절감
     public static byte[] compressToJpeg(InputStream input,
                                         int maxW,
                                         int maxH,

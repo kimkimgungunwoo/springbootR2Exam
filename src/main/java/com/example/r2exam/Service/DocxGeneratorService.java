@@ -22,24 +22,20 @@ import java.util.Map;
 @Service
 public class DocxGeneratorService {
 
-    // Issue 9: classpath 리소스 경로로 로드
     private static final String TEMPLATE_PATH = "/templates/template.docx";
 
     public byte[] generate(String title, String content, String name, byte[] imageBytes) throws Exception {
-        // Issue 9: getResourceAsStream + null 체크
         InputStream is = getClass().getResourceAsStream(TEMPLATE_PATH);
         if (is == null) throw new IllegalStateException("Template not found: " + TEMPLATE_PATH);
 
         WordprocessingMLPackage pkg = WordprocessingMLPackage.load(is);
         MainDocumentPart mainPart = pkg.getMainDocumentPart();
 
-        Map<String, String> placeholders = Map.of(
+        replacePlaceholders(mainPart.getContent(), Map.of(
                 "{title}", title,
                 "{content}", content,
                 "{name}", name
-        );
-
-        replacePlaceholders(mainPart.getContent(), placeholders);
+        ));
 
         if (imageBytes != null && imageBytes.length > 0) {
             replaceFirstImage(pkg, imageBytes);
@@ -49,8 +45,6 @@ public class DocxGeneratorService {
         pkg.save(out);
         return out.toByteArray();
     }
-
-    // ------------------------------------------------------------------ text
 
     private void replacePlaceholders(List<Object> content, Map<String, String> placeholders) {
         for (Object o : content) {
@@ -74,7 +68,6 @@ public class DocxGeneratorService {
     }
 
     private void replaceParagraphPlaceholders(P para, Map<String, String> placeholders) {
-        // Issue 1: 런(Run)별 검색 대신 문단 내 전체 텍스트를 합쳐서 검색
         List<R> runs = new ArrayList<>();
         for (Object o : para.getContent()) {
             Object u = unwrap(o);
@@ -103,23 +96,18 @@ public class DocxGeneratorService {
         ObjectFactory factory = Context.getWmlObjectFactory();
         R newRun = factory.createR();
 
-        // Issue 2: 첫 번째 Run의 RPr(서식)을 새 Run에 복사
         if (!runs.isEmpty() && runs.get(0).getRPr() != null) {
             newRun.setRPr(runs.get(0).getRPr());
         }
 
         Text text = factory.createText();
         text.setValue(merged);
-        // Issue 3: 앞뒤 공백 보존
         text.setSpace("preserve");
         newRun.getContent().add(text);
 
-        // 기존 Run 제거 후 새 Run 삽입 (PPr 등 비-Run 요소는 유지)
         para.getContent().removeIf(o -> unwrap(o) instanceof R);
         para.getContent().add(newRun);
     }
-
-    // ------------------------------------------------------------------ image
 
     private void replaceFirstImage(WordprocessingMLPackage pkg, byte[] imageBytes) throws Exception {
         MainDocumentPart mainPart = pkg.getMainDocumentPart();
@@ -129,7 +117,6 @@ public class DocxGeneratorService {
 
         Inline inline = null;
 
-        // Issue 10: 첫 번째 Inline을 찾으면 즉시 루프 탈출
         outer:
         for (Drawing d : drawings) {
             for (Object item : d.getAnchorOrInline()) {
@@ -142,11 +129,9 @@ public class DocxGeneratorService {
 
         if (inline == null) return;
 
-        // Issue 6: 각 단계를 null 체크하며 relId 추출
         String relId = extractRelId(inline);
         if (relId == null) return;
 
-        // Issue 5: 새 관계를 추가하지 않고 기존 이미지 파트의 바이너리 데이터를 직접 덮어씀
         var part = mainPart.getRelationshipsPart().getPart(relId);
         if (part instanceof BinaryPartAbstractImage imagePart) {
             imagePart.setBinaryData(ByteBuffer.wrap(imageBytes));
@@ -168,9 +153,7 @@ public class DocxGeneratorService {
                     if (rowU instanceof Tr tr) {
                         for (Object cellObj : tr.getContent()) {
                             Object cellU = unwrap(cellObj);
-                            if (cellU instanceof Tc tc) {
-                                findDrawings(tc.getContent(), result);
-                            }
+                            if (cellU instanceof Tc tc) findDrawings(tc.getContent(), result);
                         }
                     }
                 }
@@ -178,13 +161,11 @@ public class DocxGeneratorService {
         }
     }
 
-    // Issue 6: null 체크를 단계별로 수행하며 relId 추출
     private String extractRelId(Inline inline) {
         if (inline.getGraphic() == null) return null;
         if (inline.getGraphic().getGraphicData() == null) return null;
 
         for (Object o : inline.getGraphic().getGraphicData().getAny()) {
-            // Issue 4: JAXBElement 래퍼 해제 후 캐스팅
             Object u = unwrap(o);
             if (u instanceof Pic pic) {
                 CTBlipFillProperties blipFill = pic.getBlipFill();
@@ -197,7 +178,6 @@ public class DocxGeneratorService {
         return null;
     }
 
-    // Issue 4: JAXBElement 래퍼 해제
     private static Object unwrap(Object o) {
         if (o instanceof JAXBElement<?> el) return el.getValue();
         return o;

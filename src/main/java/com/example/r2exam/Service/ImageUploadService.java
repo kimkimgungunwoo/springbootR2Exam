@@ -32,20 +32,17 @@ public class ImageUploadService {
             throw new IllegalArgumentException("File is empty");
         }
         String type = file.getContentType();
-        if(type==null ||! ALLOWED.contains(type)){
+        if (type == null || !ALLOWED.contains(type)) {
             throw new IllegalArgumentException("File type is not allowed");
         }
 
-        String originalFilename = file.getOriginalFilename();
-        String extension = extractExtension(originalFilename,type);
-        String key = "uploads/"+ UUID.randomUUID()+extension;
+        String extension = extractExtension(file.getOriginalFilename(), type);
+        String key = "uploads/" + UUID.randomUUID() + extension;
 
         PutObjectRequest req = PutObjectRequest.builder().bucket(bucket).key(key).contentType(type).build();
-
         s3Client.putObject(req, RequestBody.fromBytes(file.getBytes()));
 
-        return publicUrl+"/"+key;
-
+        return publicUrl + "/" + key;
     }
 
     public String uploadFile(byte[] data, String key, String contentType) {
@@ -58,11 +55,10 @@ public class ImageUploadService {
         return publicUrl + "/" + key;
     }
 
-    private String extractExtension(String originalFileName,String type){
+    private String extractExtension(String originalFileName, String type) {
         if (originalFileName != null && originalFileName.contains(".")) {
             return originalFileName.substring(originalFileName.lastIndexOf('.')).toLowerCase();
         }
-        // 파일명이 없거나 이상하면 content-type으로 대충 보정
         return switch (type) {
             case "image/jpeg" -> ".jpg";
             case "image/png" -> ".png";

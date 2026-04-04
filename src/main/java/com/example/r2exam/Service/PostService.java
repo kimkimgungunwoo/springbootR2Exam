@@ -24,7 +24,6 @@ public class PostService {
     private static final float IMG_QUALITY = 0.85f;
 
     public PostResponseDto createPost(PostRequestDto dto) throws Exception {
-        // 이미지 압축 (업로드된 경우)
         byte[] imageBytes = null;
         MultipartFile image = dto.getImage();
         if (image != null && !image.isEmpty()) {
@@ -33,7 +32,6 @@ public class PostService {
             );
         }
 
-        // docx 생성
         byte[] docxBytes = docxGeneratorService.generate(
                 dto.getTitle(),
                 dto.getContent(),
@@ -41,7 +39,6 @@ public class PostService {
                 imageBytes
         );
 
-        // R2 업로드
         String safeFileName = sanitizeFileName(dto.getFile_name());
         String key = "posts/" + safeFileName + ".docx";
         String url = imageUploadService.uploadFile(
@@ -49,7 +46,6 @@ public class PostService {
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         );
 
-        // Post 저장
         Post post = postRepository.save(new Post(url));
         return new PostResponseDto(post);
     }

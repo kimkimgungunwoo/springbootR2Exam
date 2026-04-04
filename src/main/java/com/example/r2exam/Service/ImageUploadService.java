@@ -48,6 +48,16 @@ public class ImageUploadService {
 
     }
 
+    public String uploadFile(byte[] data, String key, String contentType) {
+        PutObjectRequest req = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .contentType(contentType)
+                .build();
+        s3Client.putObject(req, RequestBody.fromBytes(data));
+        return publicUrl + "/" + key;
+    }
+
     private String extractExtension(String originalFileName,String type){
         if (originalFileName != null && originalFileName.contains(".")) {
             return originalFileName.substring(originalFileName.lastIndexOf('.')).toLowerCase();

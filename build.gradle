@@ -32,6 +32,10 @@ dependencies {
     implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1"
     implementation 'org.apache.commons:commons-lang3:3.17.0'
 
+    implementation 'org.hibernate.models:hibernate-models:1.0.1'
+    implementation 'org.docx4j:docx4j-JAXB-ReferenceImpl:11.4.11'
+    implementation 'net.coobird:thumbnailator:0.4.20'
+
     compileOnly 'org.projectlombok:lombok'
     runtimeOnly 'com.h2database:h2'
     annotationProcessor 'org.projectlombok:lombok'
